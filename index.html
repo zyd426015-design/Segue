@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Segue</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --bg: #f5f4f0;
+  --surface: #ffffff;
+  --text: #1c1b19;
+  --muted: #5d5952;
+  --line: #dedad2;
+  --accent: #2c5a4d;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2eee8;
+  --tip-bg: #fbecd6;
+  --tip-ink: #6e4208;
+  --bgtag-bg: #e6ebf5;
+  --bgtag-ink: #2f4267;
+  --note-bg: #fff6d9;
+  --note-ink: #5a4500;
+  --error: #a32d24;
+  --ok: #276234;
+  --shadow: 0 1px 2px rgba(0,0,0,.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161614;
+    --surface: #22211e;
+    --text: #edebe6;
+    --muted: #aaa59c;
+    --line: #3a3833;
+    --accent: #7fc4ad;
+    --accent-ink: #10201b;
+    --accent-soft: #233a33;
+    --tip-bg: #45341b;
+    --tip-ink: #f5d6a6;
+    --bgtag-bg: #2a3348;
+    --bgtag-ink: #c9d6f2;
+    --note-bg: #3b3318;
+    --note-ink: #f1e2a8;
+    --error: #ff9c92;
+    --ok: #8fd69c;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161614;
+  --surface: #22211e;
+  --text: #edebe6;
+  --muted: #aaa59c;
+  --line: #3a3833;
+  --accent: #7fc4ad;
+  --accent-ink: #10201b;
+  --accent-soft: #233a33;
+  --tip-bg: #45341b;
+  --tip-ink: #f5d6a6;
+  --bgtag-bg: #2a3348;
+  --bgtag-ink: #c9d6f2;
+  --note-bg: #3b3318;
+  --note-ink: #f1e2a8;
+  --error: #ff9c92;
+  --ok: #8fd69c;
+  --shadow: none;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .45; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.app { max-width: 480px; margin: 0 auto; padding: 0 16px 220px; }
+
+.note {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--note-bg);
+  color: var(--note-ink);
+  font-size: 13px;
+}
+header h1 { margin: 12px 0 4px; font-size: 22px; letter-spacing: .2px; }
+
+.tabs {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; gap: 4px;
+  margin: 8px -16px 0; padding: 8px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.tab {
+  flex: 1; min-height: 44px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface);
+}
+.tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+
+section[hidden] { display: none; }
+h2 { font-size: 20px; margin: 16px 0 4px; }
+.sub { margin: 0 0 12px; color: var(--muted); }
+
+.search {
+  width: 100%; min-height: 48px; margin: 16px 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface);
+}
+.topic-row {
+  display: block; width: 100%; min-height: 56px;
+  margin: 0 0 8px; padding: 14px 16px;
+  text-align: left;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+}
+.topic-row .name { font-weight: 600; }
+.topic-row .meta { color: var(--muted); }
+.empty { color: var(--muted); padding: 8px 2px; }
+
+.back {
+  margin: 16px 0 0; padding: 8px 0; min-height: 44px;
+  border: 0; background: none; color: var(--accent); font-weight: 600;
+}
+
+.card {
+  margin: 0 0 12px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.card.playing { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); }
+.card-main {
+  display: block; width: 100%;
+  padding: 14px 16px 8px;
+  border: 0; background: none; text-align: left;
+}
+.card-main > span { display: block; overflow-wrap: anywhere; }
+.card .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.card .angle { min-width: 0; font-weight: 700; font-size: 17px; overflow-wrap: anywhere; }
+.tag { flex: none; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.tag.tip { background: var(--tip-bg); color: var(--tip-ink); }
+.tag.bg { background: var(--bgtag-bg); color: var(--bgtag-ink); }
+.card .covers { margin: 6px 0 8px; overflow-wrap: anywhere; }
+.card .show { font-weight: 600; font-size: 14px; }
+.card .episode, .card .meta { color: var(--muted); font-size: 14px; }
+.card .speaker, .card .picked { margin-top: 4px; font-size: 14px; }
+.card .meta { margin-top: 4px; }
+.card .label { font-weight: 600; }
+.card-actions {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 0 16px 12px;
+}
+.playing-label { font-size: 13px; font-weight: 700; color: var(--accent); }
+.btn {
+  min-height: 40px; padding: 8px 14px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface);
+}
+.card-actions .btn { margin-left: auto; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+
+.saved-list { list-style: none; margin: 0; padding: 0; }
+.saved-list li {
+  padding: 14px 16px; margin: 0 0 8px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+form label { display: block; margin: 12px 0 4px; font-weight: 600; font-size: 14px; }
+form input, form select, form textarea {
+  width: 100%; min-height: 44px; padding: 8px 12px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface);
+}
+form textarea { resize: vertical; }
+.times { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-actions { margin-top: 16px; }
+.form-actions .btn { width: 100%; min-height: 48px; }
+.msg { min-height: 24px; margin: 12px 0 0; font-weight: 600; }
+.msg.error { color: var(--error); }
+.msg.ok { color: var(--ok); }
+
+.player {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 3;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -2px 10px rgba(0,0,0,.08);
+}
+.player-inner { max-width: 480px; margin: 0 auto; padding: 10px 16px 12px; }
+.p-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 24px; }
+.p-now { font-size: 15px; overflow-wrap: anywhere; }
+.p-time { flex: none; font-variant-numeric: tabular-nums; color: var(--muted); }
+.p-controls { display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 8px; margin-top: 8px; }
+.p-controls .btn { width: 100%; padding: 8px 6px; }
+.p-test { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.p-test .btn { min-height: 32px; padding: 4px 12px; font-size: 13px; border-style: dashed; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <p class="note">Prototype: no audio, made-up shows; only where you stopped is kept after a reload.</p>
+    <h1>Segue</h1>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" id="tab-listen" aria-controls="panel-listen" aria-selected="true" data-tab="listen">Listen</button>
+    <button class="tab" role="tab" id="tab-saved" aria-controls="panel-saved" aria-selected="false" data-tab="saved">Saved</button>
+    <button class="tab" role="tab" id="tab-curate" aria-controls="panel-curate" aria-selected="false" data-tab="curate">Curate</button>
+  </nav>
+
+  <main>
+    <section id="panel-listen" role="tabpanel" aria-labelledby="tab-listen">
+      <div id="topics-view">
+        <input id="search" class="search" type="search" autocomplete="off"
+               placeholder="Search topics, angles or what a segment covers"
+               aria-label="Search topic lists">
+        <div id="topic-results"></div>
+      </div>
+      <div id="list-view" hidden>
+        <button class="back" id="back" type="button">&larr; All topic lists</button>
+        <h2 id="list-title"></h2>
+        <p class="sub" id="list-meta"></p>
+        <div id="cards"></div>
+      </div>
+    </section>
+
+    <section id="panel-saved" role="tabpanel" aria-labelledby="tab-saved" hidden>
+      <h2>Saved</h2>
+      <p class="sub" id="saved-count"></p>
+      <ul class="saved-list" id="saved-list"></ul>
+    </section>
+
+    <section id="panel-curate" role="tabpanel" aria-labelledby="tab-curate" hidden>
+      <h2>Add a segment</h2>
+      <p class="sub">Segments must be 0:30 to 8:00 long and say what they cover in at least 5 words (or 10 Chinese characters).</p>
+      <form id="curate-form" novalidate>
+        <label for="f-topic">Topic list</label>
+        <select id="f-topic" name="topic"></select>
+
+        <label for="f-angle">Angle</label>
+        <input id="f-angle" name="angle" type="text" autocomplete="off">
+
+        <label for="f-kind">Kind</label>
+        <select id="f-kind" name="kind">
+          <option value="">Choose a kind</option>
+          <option value="Practical tip">Practical tip</option>
+          <option value="Background">Background</option>
+        </select>
+
+        <label for="f-covers">What this segment covers</label>
+        <textarea id="f-covers" name="covers" rows="2"></textarea>
+
+        <label for="f-show">Show</label>
+        <input id="f-show" name="show" type="text" autocomplete="off">
+
+        <label for="f-episode">Episode</label>
+        <input id="f-episode" name="episode" type="text" autocomplete="off">
+
+        <label for="f-speaker">Who is speaking</label>
+        <input id="f-speaker" name="speaker" type="text" autocomplete="off">
+
+        <label for="f-picked">Why this segment was picked</label>
+        <textarea id="f-picked" name="picked_because" rows="2"></textarea>
+
+        <div class="times">
+          <div>
+            <label for="f-start">Start (h:mm:ss)</label>
+            <input id="f-start" name="start" type="text" autocomplete="off" placeholder="h:mm:ss">
+          </div>
+          <div>
+            <label for="f-end">End (h:mm:ss)</label>
+            <input id="f-end" name="end" type="text" autocomplete="off" placeholder="h:mm:ss">
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn primary" type="submit">Add</button>
+        </div>
+        <p class="msg" id="curate-msg" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+</div>
+
+<div class="player" id="player" aria-label="Player">
+  <div class="player-inner">
+    <div class="p-top">
+      <span class="p-now" id="p-now" aria-live="polite"></span>
+      <span class="p-time" id="p-time"></span>
+    </div>
+    <div class="p-controls">
+      <button class="btn" type="button" id="p-playpause">Pause</button>
+      <button class="btn" type="button" id="p-skip">Skip</button>
+      <button class="btn" type="button" id="p-save">Save full episode</button>
+    </div>
+    <div class="p-test">
+      <span>Test control:</span>
+      <button class="btn" type="button" id="p-jump">Jump to end of segment</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// Sample data: section 5 of BUILD_BRIEF.txt, unchanged.
+const DATA_CSV = `segment_id,topic,angle,kind,covers,show,episode,start,end,speaker,picked_because
+G01,Sleep science,Biology,Background,What the brain does in each 90-minute sleep cycle,Night Owl Lab,Ep. 87 · Inside a sleep lab,0:12:40,0:19:00,"Dr. Mara Quill, sleep researcher","The clearest walk through one night in a sleep lab, stage by stage, with no jargon"
+G02,Sleep science,Medicine,Practical tip,"When insomnia needs a doctor, and what melatonin does and does not do",Ward Round Radio,Ep. 31 · Questions patients ask at night,0:25:10,0:32:55,"Dr. Tomas Reyes, sleep physician","A doctor answers the melatonin question listeners ask most, and says when to see one"
+G03,Sleep science,History,Background,How people slept in two shifts before electric light,Old Times Talk,Ep. 112 · Life before the light bulb,0:41:00,0:46:10,"Ivy Hale, historian of daily life","Old diaries show a first and a second sleep, which makes waking at 3 a.m. feel less strange"
+G04,Sleep science,Young people's late nights,Background,Why students stay up after midnight even when they are tired,Two Tired Roommates,Ep. 9 · Revenge bedtime,0:03:30,0:09:30,"Jun and Ollie, two students who share a dorm room","Two students say out loud why they keep scrolling past midnight, even when tired"
+G05,Sleep science,Psychology,Practical tip,"How stress keeps the mind awake, and one breathing method to try tonight",Mind Matters Weekly,Ep. 54 · The worried brain,0:18:20,0:25:50,"Dr. Asha Venn, clinical psychologist",Ends with a two-minute breathing exercise you can try in bed tonight
+G06,Sleep science,Exercise,Practical tip,Which kind of exercise helps sleep and how late is too late,Move Daily,Ep. 76 · Training for rest,0:30:05,0:35:20,"Leo Brandt, running coach",Gives one clear rule for how late an evening workout can be
+G07,Sleep science,Nutrition,Practical tip,Whether warm milk really helps you sleep,Kitchen Science,Ep. 20 · Food myths,0:05:00,0:14:30,"Nora Field, food scientist",Tests the warm-milk story against what is actually in the milk
+G08,Sleep science,Medicine,Background,,Ward Round Radio,Ep. 33 · Night tests,0:10:00,0:16:00,"Dr. Tomas Reyes, sleep physician",
+G09,Ancient Rome,Daily life,Background,What a Roman ate for breakfast,Old Times Talk,Ep. 98 · A day in Rome,0:07:15,0:13:00,"Ivy Hale, historian of daily life",Rebuilds a Roman breakfast from what people actually ate
+G10,Ancient Rome,Politics,Background,How a Roman election was won,Forum Nights,Ep. 14 · Votes and bribes,0:22:00,0:30:00,"Prof. Daniel Oriel, historian of ancient politics",Shows how buying votes worked and why nobody tried to hide it
+G11,Ancient Rome,Engineering,Background,Why Roman concrete still stands,Built to Last,Ep. 41 · Stone and sea,0:15:30,0:19:45,"Rhea Costa, materials engineer",`;
+
+const MAX_LEN = 8 * 60;      // 8:00, allowed exactly
+const MIN_LEN = 30;          // 0:30, allowed exactly
+const MIN_COVERS_WORDS = 5;
+const MIN_COVERS_CHINESE = 10;
+
+// ---------- data ----------
+function parseCSV(text) {
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (c === '"') { inQuotes = false; }
+      else { field += c; }
+    } else if (c === '"') { inQuotes = true; }
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); rows.push(row); row = []; field = '';
+    } else { field += c; }
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+function parseTime(text) {
+  const m = /^(\d+):([0-5]\d):([0-5]\d)$/.exec(String(text).trim());
+  if (!m) return null;
+  return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+}
+
+function fmt(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  const ss = String(s).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+
+// Only a word with at least one letter counts ("- - - - -" and "1 2 3 4 5" are not five words).
+function wordCount(text) {
+  return String(text).trim().split(/\s+/).filter(w => /\p{L}/u.test(w)).length;
+}
+
+function chineseCount(text) {
+  return (String(text).match(/[㐀-䶿一-鿿豈-﫿]/g) || []).length;
+}
+
+// A segment may be listed, found or played only if it has a covers line and lasts 0:30 to 8:00.
+function isListable(seg) {
+  return seg.covers.trim() !== '' && seg.len >= MIN_LEN && seg.len <= MAX_LEN;
+}
+
+function loadSegments() {
+  const [header, ...rows] = parseCSV(DATA_CSV);
+  return rows.map(cols => {
+    const r = {};
+    header.forEach((key, i) => { r[key] = (cols[i] || '').trim(); });
+    const start = parseTime(r.start), end = parseTime(r.end);
+    return {
+      id: r.segment_id, topic: r.topic, angle: r.angle, kind: r.kind,
+      covers: r.covers, show: r.show, episode: r.episode,
+      speaker: r.speaker || '', picked: r.picked_because || '',
+      start: start, len: (start === null || end === null) ? -1 : end - start
+    };
+  }).filter(isListable);
+}
+
+const state = {
+  segments: loadSegments(),
+  tab: 'listen',
+  openTopic: null,
+  saved: [],   // episode keys, in the order saved
+  player: { id: null, elapsedMs: 0, paused: false, ended: false, last: 0, lastWrite: 0 }
+};
+
+const topics = [...new Set(state.segments.map(s => s.topic))];
+const byId = id => state.segments.find(s => s.id === id);
+const segmentsOf = topic => state.segments.filter(s => s.topic === topic);
+const episodeKey = seg => `${seg.show} · ${seg.episode}`;
+const isSaved = seg => state.saved.includes(episodeKey(seg));
+
+function listMeta(topic) {
+  const segs = segmentsOf(topic);
+  const total = segs.reduce((sum, s) => sum + s.len, 0);
+  return `${segs.length} segment${segs.length === 1 ? '' : 's'} · ${Math.floor(total / 60)} min`;
+}
+
+// ---------- tiny DOM helper ----------
+function h(tag, props, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === 'class') node.className = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else if (v === true) node.setAttribute(k, '');
+    else if (v !== false && v != null) node.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid != null && kid !== false) node.append(kid instanceof Node ? kid : document.createTextNode(kid));
+  }
+  return node;
+}
+const $ = id => document.getElementById(id);
+
+// ---------- Listen: search and topic lists (S01) ----------
+function matchingTopics(query) {
+  const q = query.trim().toLowerCase();
+  if (!q) return topics;
+  return topics.filter(topic =>
+    topic.toLowerCase().includes(q) ||
+    segmentsOf(topic).some(s => s.angle.toLowerCase().includes(q) || s.covers.toLowerCase().includes(q))
+  );
+}
+
+function renderTopics() {
+  const box = $('topic-results');
+  const found = matchingTopics($('search').value);
+  box.replaceChildren(
+    ...(found.length
+      ? found.map(topic => h('button', { class: 'topic-row', type: 'button', onclick: () => openList(topic) },
+          h('span', { class: 'name' }, topic),
+          h('span', { class: 'meta' }, ` · ${listMeta(topic)}`)))
+      : [h('p', { class: 'empty' }, 'No topic lists match')])
+  );
+}
+
+// ---------- Listen: an open list and its cards (S03) ----------
+function openList(topic) {
+  state.openTopic = topic;
+  renderListen();
+  window.scrollTo(0, 0);
+}
+
+function renderCards() {
+  const topic = state.openTopic;
+  if (!topic) return;
+  $('list-title').textContent = topic;
+  $('list-meta').textContent = listMeta(topic);
+  $('cards').replaceChildren(...segmentsOf(topic).map(seg => {
+    const playing = state.player.id === seg.id;
+    const saved = isSaved(seg);
+    return h('article', { class: 'card' + (playing ? ' playing' : ''), 'data-id': seg.id },
+      h('button', { class: 'card-main', type: 'button', 'aria-current': playing ? 'true' : false,
+                    onclick: () => { play(seg.id); refresh(); } },
+        h('span', { class: 'top' },
+          h('span', { class: 'angle' }, seg.angle),
+          h('span', { class: 'tag ' + (seg.kind === 'Practical tip' ? 'tip' : 'bg') }, seg.kind)),
+        h('span', { class: 'covers' }, seg.covers),
+        h('span', { class: 'show' }, seg.show),
+        h('span', { class: 'episode' }, seg.episode),
+        seg.speaker ? h('span', { class: 'speaker' }, h('span', { class: 'label' }, 'Speaker: '), seg.speaker) : null,
+        seg.picked ? h('span', { class: 'picked' }, h('span', { class: 'label' }, 'Picked because: '), seg.picked) : null,
+        h('span', { class: 'meta' },`${fmt(seg.len)} · Starts at ${fmt(seg.start)} of the full episode`)),
+      h('div', { class: 'card-actions' },
+        playing ? h('span', { class: 'playing-label' }, state.player.paused ? 'Paused' : 'Playing') : null,
+        h('button', { class: 'btn', type: 'button', disabled: saved,
+                      onclick: () => { save(seg); refresh(); } },
+          saved ? 'Saved' : 'Save full episode')));
+  }));
+}
+
+function renderListen() {
+  const open = !!state.openTopic;
+  $('topics-view').hidden = open;
+  $('list-view').hidden = !open;
+  if (open) renderCards(); else renderTopics();
+}
+
+// ---------- Saved (S08) ----------
+function save(seg) {
+  const key = episodeKey(seg);
+  if (!state.saved.includes(key)) state.saved.push(key);
+}
+
+function renderSaved() {
+  const n = state.saved.length;
+  $('saved-count').textContent = `${n} saved episode${n === 1 ? '' : 's'}`;
+  $('saved-list').replaceChildren(...state.saved.map(key => h('li', null, key)));
+}
+
+// ---------- Player (S05, S06) ----------
+// No audio: the player only counts time, in real seconds, and moves down the list by itself.
+function play(id) {
+  const p = state.player;
+  p.id = id; p.elapsedMs = 0; p.paused = false; p.ended = false; p.last = Date.now();
+  writePosition();
+}
+
+// End the current segment: the next one in its list starts at 0:00, or the list ends.
+function advance() {
+  const p = state.player;
+  const cur = byId(p.id);
+  const list = segmentsOf(cur.topic);
+  const next = list[list.findIndex(s => s.id === cur.id) + 1];
+  if (next) { play(next.id); }
+  else { p.id = null; p.elapsedMs = 0; p.paused = false; p.ended = true; writePosition(); }
+}
+
+function tick() {
+  const p = state.player;
+  if (!p.id || p.paused) return;
+  const now = Date.now();
+  p.elapsedMs += now - p.last;
+  p.last = now;
+  let moved = false;
+  while (p.id && p.elapsedMs >= byId(p.id).len * 1000) {
+    const over = p.elapsedMs - byId(p.id).len * 1000;
+    advance();
+    if (p.id) p.elapsedMs = over;
+    moved = true;
+  }
+  if (p.id && now - p.lastWrite >= 5000) writePosition();
+  if (moved) refresh(); else renderTime();
+}
+
+// ---------- Remembered position (S17) ----------
+// One position for the whole page, kept in this browser only. Saved episodes and added segments are not kept.
+const POSITION_KEY = 'segue-position';
+
+function writePosition() {
+  const p = state.player;
+  p.lastWrite = Date.now();
+  try {
+    if (p.id) localStorage.setItem(POSITION_KEY, JSON.stringify({ id: p.id, sec: Math.floor(p.elapsedMs / 1000) }));
+    else localStorage.removeItem(POSITION_KEY);
+  } catch (e) { /* storage blocked: behave as if nothing is remembered */ }
+}
+
+function restorePosition() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(POSITION_KEY) || 'null'); } catch (e) { saved = null; }
+  const seg = saved && typeof saved.id === 'string' ? byId(saved.id) : null;
+  if (!seg) return false;
+  const sec = Math.max(0, Math.min(Math.floor(Number(saved.sec) || 0), seg.len - 1));
+  const p = state.player;
+  p.id = seg.id; p.elapsedMs = sec * 1000; p.paused = true; p.ended = false; p.last = Date.now();
+  state.openTopic = seg.topic;
+  return true;
+}
+
+// On reopening, bring the remembered card into view under the tabs, above the player.
+function scrollToRemembered() {
+  const id = state.player.id;
+  const card = id && document.querySelector(`.card[data-id="${id}"]`);
+  if (!card) return;
+  const tabsHeight = document.querySelector('.tabs').offsetHeight;
+  const top = card.getBoundingClientRect().top + window.scrollY - tabsHeight - 8;
+  window.scrollTo(0, Math.max(0, top));
+}
+
+function renderTime() {
+  const p = state.player;
+  const seg = p.id && byId(p.id);
+  $('p-time').textContent = seg ? `${fmt(p.elapsedMs / 1000)} / ${fmt(seg.len)}` : '';
+}
+
+function renderPlayer() {
+  const p = state.player;
+  const seg = p.id && byId(p.id);
+  const now = $('p-now');
+  if (seg) {
+    now.replaceChildren(h('strong', null, seg.angle), ` · ${seg.show}`);
+  } else {
+    now.textContent = p.ended ? 'End of list' : 'Tap a segment to start';
+  }
+  renderTime();
+  const pp = $('p-playpause');
+  pp.textContent = seg && p.paused ? 'Play' : 'Pause';
+  pp.disabled = !seg;
+  $('p-skip').disabled = !seg;
+  $('p-jump').disabled = !seg;
+  const saveBtn = $('p-save');
+  const saved = seg && isSaved(seg);
+  saveBtn.textContent = saved ? 'Saved' : 'Save full episode';
+  saveBtn.disabled = !seg || saved;
+}
+
+// ---------- Curate (S11) ----------
+function fillTopicOptions() {
+  $('f-topic').replaceChildren(
+    h('option', { value: '' }, 'Choose a topic list'),
+    ...topics.map(t => h('option', { value: t }, t)));
+}
+
+function addSegment(form) {
+  const f = Object.fromEntries(['topic', 'angle', 'kind', 'covers', 'show', 'episode', 'speaker', 'picked_because', 'start', 'end']
+    .map(k => [k, form.elements[k].value.trim()]));
+  if (Object.values(f).some(v => v === '')) return { error: 'Fill in every field' };
+  const start = parseTime(f.start), end = parseTime(f.end);
+  if (start === null || end === null) return { error: 'Write times as h:mm:ss, such as 0:10:00' };
+  if (end <= start) return { error: 'End must be after start' };
+  if (end - start > MAX_LEN) return { error: 'Segments must be 8:00 or shorter' };
+  if (end - start < MIN_LEN) return { error: 'Segments must be at least 0:30' };
+  if (wordCount(f.covers) < MIN_COVERS_WORDS && chineseCount(f.covers) < MIN_COVERS_CHINESE) {
+    return { error: 'Say what this segment covers in at least 5 words (or 10 Chinese characters)' };
+  }
+  if (!topics.includes(f.topic)) return { error: 'Fill in every field' };
+
+  const nextNum = Math.max(0, ...state.segments.map(s => Number(s.id.slice(1)) || 0)) + 1;
+  const seg = {
+    id: 'G' + String(nextNum).padStart(2, '0'),
+    topic: f.topic, angle: f.angle, kind: f.kind, covers: f.covers,
+    show: f.show, episode: f.episode, speaker: f.speaker, picked: f.picked_because,
+    start: start, len: end - start
+  };
+  state.segments.push(seg);
+  return { ok: `Added to ${seg.topic} · ${listMeta(seg.topic)}` };
+}
+
+// ---------- tabs and wiring ----------
+function showTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  ['listen', 'saved', 'curate'].forEach(t => { $('panel-' + t).hidden = t !== tab; });
+  refresh();
+}
+
+function refresh() {
+  if (state.tab === 'listen') renderListen();
+  if (state.tab === 'saved') renderSaved();
+  renderPlayer();
+}
+
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+$('search').addEventListener('input', renderTopics);
+$('back').addEventListener('click', () => { state.openTopic = null; renderListen(); });
+
+$('p-playpause').addEventListener('click', () => {
+  const p = state.player;
+  if (!p.id) return;
+  if (p.paused) { p.paused = false; p.last = Date.now(); }
+  else { tick(); p.paused = true; writePosition(); }
+  refresh();
+});
+
+// Skip and "Jump to end of segment": the next segment starts at 0:00; a paused player stays paused.
+function skipToNext() {
+  const p = state.player;
+  if (!p.id) return;
+  const wasPaused = p.paused;
+  advance();
+  if (wasPaused && p.id) { p.paused = true; writePosition(); }
+  refresh();
+}
+$('p-skip').addEventListener('click', skipToNext);
+$('p-jump').addEventListener('click', skipToNext);
+$('p-save').addEventListener('click', () => {
+  const seg = state.player.id && byId(state.player.id);
+  if (seg) { save(seg); refresh(); }
+});
+
+$('curate-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const result = addSegment(form);
+  const msg = $('curate-msg');
+  if (result.error) {
+    msg.className = 'msg error';
+    msg.textContent = result.error;
+  } else {
+    form.reset();
+    msg.className = 'msg ok';
+    msg.textContent = result.ok;
+    refresh();
+  }
+});
+
+function onLeave() { tick(); if (state.player.id) writePosition(); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') onLeave(); });
+window.addEventListener('pagehide', onLeave);
+
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+fillTopicOptions();
+const restored = restorePosition();
+setInterval(tick, 250);
+refresh();
+if (restored) scrollToRemembered();
+</script>
+</body>
+</html>
