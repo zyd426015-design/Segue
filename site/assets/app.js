@@ -442,8 +442,12 @@ function highlight(text, q) {
 }
 
 /* ---------- shared pieces ---------- */
-function tag(kind) {
-  return h('span', { class: 'tag ' + (kind === 'Practical tip' ? 'tag-tip' : 'tag-bg') }, kind);
+// A kind tag opens the filter page with that kind, so every pill on the site can be tapped.
+// plain = true inside another link, where a link cannot go.
+function tag(kind, plain) {
+  const cls = 'tag ' + (kind === 'Practical tip' ? 'tag-tip' : 'tag-bg');
+  if (plain) return h('span', { class: cls }, kind);
+  return h('a', { class: cls, href: link.search({ kind: kindValue(kind) }), 'aria-label': `${kind}: see every one` }, kind);
 }
 function statusLabel(id) {
   return h('span', { class: 'seg-status', 'data-status': id, hidden: true },
@@ -511,18 +515,27 @@ function segCard(seg, index, total) {
         h('a', { class: 'link-arrow', href: link.segment(seg.id), 'aria-label': `Details: ${seg.angle}` }, 'Details', icon('arrowRight')))));
 }
 
+// The whole card opens the list (data-href); each angle chip opens the list at that segment.
 function topicCard(topic) {
   const segs = segmentsOf(topic);
   const shows = showsOf(topic).length;
-  return h('a', { class: 'topic-card', href: link.topic(topic) },
+  return h('article', { class: 'topic-card', 'data-href': link.topic(topic) },
     h('div', { class: 'topic-card-art' },
       topicArt(topic),
       h('span', { class: 'topic-card-kicker' }, 'Topic list'),
-      h('h3', { class: 'topic-card-title' }, topic)),
+      h('h3', { class: 'topic-card-title' }, h('a', { href: link.topic(topic) }, topic))),
     h('div', { class: 'topic-card-body' },
       h('p', { class: 'topic-card-meta' }, `${listMeta(topic)} · ${plural(shows, 'show')}`),
-      h('ul', { class: 'angle-chips', 'aria-label': 'Angles' }, ...segs.map(s => h('li', null, s.angle))),
-      h('span', { class: 'link-arrow' }, 'Open list', icon('arrowRight'))));
+      h('ul', { class: 'angle-chips', 'aria-label': `Angles in ${topic}` },
+        ...segs.map(s => h('li', null, h('a', { href: link.topic(topic, s.id) }, s.angle)))),
+      h('a', { class: 'link-arrow', href: link.topic(topic), 'aria-label': `Open list: ${topic}` }, 'Open list', icon('arrowRight'))));
+}
+
+function flash(el) {
+  el.classList.remove('flash');
+  void el.offsetWidth;
+  el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 1700);
 }
 
 function topicMini(topic, matches) {
@@ -700,12 +713,12 @@ const home = {
     const first = S.topics[0];
     if (stack && first) {
       stack.replaceChildren(
-        h('div', { class: 'hero-art' }, topicArt(first),
+        h('a', { class: 'hero-art', href: link.topic(first), 'aria-label': `Open list: ${first}` }, topicArt(first),
           h('div', { class: 'hero-art-label' }, h('small', null, 'Topic list'), h('span', null, first))),
-        ...segmentsOf(first).slice(0, 3).map(s => h('div', { class: 'stack-card' },
-          h('div', { class: 'seg-top' }, tag(s.kind), h('span', { class: 'seg-row-where' }, fmt(s.len))),
+        ...segmentsOf(first).slice(0, 3).map(s => h('a', { class: 'stack-card', href: link.segment(s.id) },
+          h('span', { class: 'seg-top' }, tag(s.kind, true), h('span', { class: 'seg-row-where' }, fmt(s.len))),
           h('b', null, s.angle),
-          h('p', null, s.covers))));
+          h('span', { class: 'stack-covers' }, s.covers))));
     }
     $('topic-grid').replaceChildren(...S.topics.map(topicCard));
     $('tips-list').replaceChildren(...S.segments.filter(s => s.kind === 'Practical tip').slice(0, 3).map(s => segRow(s)));
@@ -740,7 +753,8 @@ const topicPage = {
               h('span', null, plural(segs.length, 'segment')),
               h('span', null, `${totalMin(segs)} min`),
               h('span', null, plural(shows.length, 'show'))),
-            h('ul', { class: 'angle-chips on-dark', 'aria-label': 'Angles in this list' }, ...segs.map(s => h('li', null, s.angle)))))),
+            h('ul', { class: 'angle-chips on-dark', 'aria-label': 'Jump to an angle in this list' },
+              ...segs.map(s => h('li', null, h('a', { href: '#' + s.id, 'data-jump': s.id }, s.angle))))))),
       h('div', { class: 'wrap' },
         h('div', { class: 'list-intro' },
           h('p', null, icon('play'), 'Press Play on any segment. The ones after it play by themselves, in this order.'),
@@ -766,14 +780,14 @@ const topicPage = {
     if (!this.topic) return;
     const hash = decodeURIComponent(location.hash.slice(1));
     const cur = S.player.id && byId(S.player.id);
-    let target = null, flash = false;
-    if (hash && document.getElementById(hash) && byId(hash)) { target = hash; flash = true; }
+    let target = null, doFlash = false;
+    if (hash && document.getElementById(hash) && byId(hash)) { target = hash; doFlash = true; }
     else if (S.reopened && cur && cur.topic === this.topic) target = cur.id;
     if (!target) return;
     requestAnimationFrame(() => {
       const el = document.getElementById(target);
       el.scrollIntoView({ block: 'start' });
-      if (flash) { el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1700); }
+      if (doFlash) flash(el);
     });
   }
 };
@@ -1069,6 +1083,22 @@ function start() {
   setInterval(tick, 250);
 
   document.addEventListener('click', e => {
+    // An angle chip on a topic list: scroll to that segment's card on the same page.
+    const jump = e.target.closest('a[data-jump]');
+    if (jump) {
+      const card = document.getElementById(jump.dataset.jump);
+      if (card) {
+        e.preventDefault();
+        const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        card.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+        history.replaceState(null, '', '#' + card.id);
+        flash(card);
+      }
+      return;
+    }
+    // A whole card that opens a page, unless a link or button inside it was tapped.
+    const card = e.target.closest('[data-href]');
+    if (card && !e.target.closest('a, button')) { location.href = card.dataset.href; return; }
     const playBtn = e.target.closest('[data-play]');
     if (playBtn) { playSegment(playBtn.dataset.play); return; }
     const saveBtn = e.target.closest('[data-save]');
