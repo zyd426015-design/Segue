@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#100f0d" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css?v=4">
+<link rel="stylesheet" href="assets/style.css?v=5">
 </head>
 <body data-page="curate">
 <a class="skip-link" href="#main">Skip to content</a>
@@ -51,7 +51,7 @@
         </li>
         <li>
           <span class="icon-chip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 7h10M9 12h10M9 17h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="5" cy="7" r="1.2" fill="currentColor"/><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="5" cy="17" r="1.2" fill="currentColor"/></svg></span>
-          <div><strong>Pick an existing list</strong><span>Topics are chosen from the lists, never typed, so one topic never splits in two.</span></div>
+          <div><strong>Pick a list or start one</strong><span>The same goes for the kind. A new name that differs from an existing one only in capitals or spaces joins it, so one topic never splits in two.</span></div>
         </li>
         <li>
           <span class="icon-chip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
@@ -67,20 +67,26 @@
         <div class="field">
           <label for="f-topic">Topic list</label>
           <div class="select-wrap"><select id="f-topic" name="topic"></select></div>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="f-angle">Angle</label>
-            <input id="f-angle" name="angle" type="text" autocomplete="off">
+          <div class="new-field" id="new-topic-field" hidden>
+            <div class="field">
+              <label for="f-new-topic">Name of the new topic list</label>
+              <input id="f-new-topic" name="new_topic" type="text" autocomplete="off" maxlength="40" aria-describedby="new-topic-hint">
+              <span class="hint" id="new-topic-hint">If it matches a list that already exists, apart from capitals or spaces, the segment joins that list.</span>
+            </div>
           </div>
-          <div class="field">
-            <label for="f-kind">Kind</label>
-            <div class="select-wrap">
-              <select id="f-kind" name="kind">
-                <option value="">Choose a kind</option>
-                <option value="Practical tip">Practical tip</option>
-                <option value="Background">Background</option>
-              </select>
+        </div>
+        <div class="field">
+          <label for="f-angle">Angle</label>
+          <input id="f-angle" name="angle" type="text" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-kind">Kind</label>
+          <div class="select-wrap"><select id="f-kind" name="kind"></select></div>
+          <div class="new-field" id="new-kind-field" hidden>
+            <div class="field">
+              <label for="f-new-kind">Name of the new kind</label>
+              <input id="f-new-kind" name="new_kind" type="text" autocomplete="off" maxlength="24" aria-describedby="new-kind-hint">
+              <span class="hint" id="new-kind-hint">Such as Interview or Debate. A name that matches an existing kind, apart from capitals or spaces, uses that kind.</span>
             </div>
           </div>
         </div>
@@ -158,7 +164,7 @@
     </nav>
     <nav aria-label="Topic lists">
       <p class="footer-h">Topic lists</p>
-      <ul>
+      <ul data-footer-topics>
         <li><a href="topic.html?t=sleep-science">Sleep science</a></li>
         <li><a href="topic.html?t=ancient-rome">Ancient Rome</a></li>
       </ul>
@@ -172,7 +178,7 @@
   <div class="wrap"><p class="footer-base">Segue · a course prototype for Content Product Planning, 2026</p></div>
 </footer>
 
-<script src="assets/data.js?v=4"></script>
-<script src="assets/app.js?v=4"></script>
+<script src="assets/data.js?v=5"></script>
+<script src="assets/app.js?v=5"></script>
 </body>
 </html>

@@ -122,6 +122,15 @@ function loadBase() {
   }).filter(isListable);
 }
 
+/* Topic lists and kinds can be started by a curator. Two names that differ only in capitals,
+   spaces or punctuation are the same list (or kind), so one topic never splits in two. */
+const BASE_KINDS = ['Practical tip', 'Background'];
+const NAME_LIMITS = { topic: 40, kind: 24 };
+const cleanName = text => String(text).trim().replace(/\s+/g, ' ');
+const nameKey = text => String(text).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}]+/gu, '');
+const findName = (list, name) => list.find(x => nameKey(x) === nameKey(name)) || null;
+const validName = (name, max) => name.length >= 2 && name.length <= max && /\p{L}/u.test(name);
+
 const TEXT_FIELDS = ['id', 'topic', 'angle', 'kind', 'covers', 'show', 'episode', 'speaker', 'picked'];
 function cleanAdded(list) {
   if (!Array.isArray(list)) return [];
@@ -129,10 +138,14 @@ function cleanAdded(list) {
   const out = [];
   for (const s of list) {
     if (!s || !TEXT_FIELDS.every(k => typeof s[k] === 'string')) continue;
-    if (!/^G\d+$/.test(s.id) || ids.has(s.id) || !S.topics.includes(s.topic)) continue;
+    if (!/^G\d+$/.test(s.id) || ids.has(s.id)) continue;
     if (!Number.isFinite(s.start) || !Number.isFinite(s.len) || !isListable(s)) continue;
+    const topicName = cleanName(s.topic), kindName = cleanName(s.kind);
+    let topic = findName(S.topics, topicName), kind = findName(S.kinds, kindName);
+    if (!topic) { if (!validName(topicName, NAME_LIMITS.topic)) continue; topic = topicName; S.topics.push(topic); }
+    if (!kind) { if (!validName(kindName, NAME_LIMITS.kind)) continue; kind = kindName; S.kinds.push(kind); }
     ids.add(s.id);
-    out.push({ id: s.id, topic: s.topic, angle: s.angle, kind: s.kind, covers: s.covers, show: s.show,
+    out.push({ id: s.id, topic, angle: s.angle, kind, covers: s.covers, show: s.show,
                episode: s.episode, speaker: s.speaker, picked: s.picked, start: s.start, len: s.len });
   }
   return out;
@@ -141,16 +154,18 @@ function cleanAdded(list) {
 const S = {
   page: document.body.dataset.page || '',
   base: loadBase(),
-  topics: [],
+  topics: [],         // topic lists in the data, then any a curator started
+  kinds: [],          // the two kinds, then any a curator added
   added: [],
   segments: [],
   saved: [],          // episode keys, in the order saved
   player: { id: null, ms: 0, paused: false, ended: false, last: 0, lastWrite: 0 },
   reopened: false     // a remembered position came back paused (S17)
 };
-S.topics = [...new Set(S.base.map(s => s.topic))];
 
 function loadStored() {
+  S.topics = [...new Set(S.base.map(s => s.topic))];
+  S.kinds = [...new Set(BASE_KINDS.concat(S.base.map(s => s.kind)))];
   S.added = cleanAdded(local.get(KEY_ADDED, []));
   S.segments = S.base.concat(S.added);
   const saved = local.get(KEY_SAVED, []);
@@ -163,7 +178,7 @@ const topicBySlug = slug => S.topics.find(t => slugify(t) === slug);
 const episodeKey = seg => `${seg.show} · ${seg.episode}`;
 const isSaved = seg => S.saved.includes(episodeKey(seg));
 const totalMin = segs => Math.floor(segs.reduce((sum, s) => sum + s.len, 0) / 60);
-const kindValue = kind => kind === 'Practical tip' ? 'tip' : 'background';
+const kindValue = kind => kind === 'Practical tip' ? 'tip' : kind === 'Background' ? 'background' : 'k-' + slugify(kind);
 function listMeta(topic) {
   const segs = segmentsOf(topic);
   return `${plural(segs.length, 'segment')} · ${totalMin(segs)} min`;
@@ -288,15 +303,39 @@ function skipToNext() {
   refresh();
 }
 
-/* ---------- saved episodes (S08) ---------- */
+/* ---------- saved episodes (S08) ----------
+   An episode is saved at most once. Tapping "Saved" again, or Remove on the Saved page,
+   takes it off the list, with an Undo in the message. */
 function saveEpisode(seg) {
   const key = episodeKey(seg);
   if (!S.saved.includes(key)) {
     S.saved.push(key);
     local.set(KEY_SAVED, S.saved);
-    toast(`Saved the full episode: ${key}`, S.page === 'saved' ? null : link.saved, 'See saved');
+    toast(`Saved the full episode: ${key}`, S.page === 'saved' ? null : { href: link.saved, label: 'See saved' });
   }
   refresh();
+}
+
+function removeSaved(key) {
+  const at = S.saved.indexOf(key);
+  if (at < 0) return;
+  S.saved.splice(at, 1);
+  local.set(KEY_SAVED, S.saved);
+  toast(`Removed from Saved: ${key}`, {
+    label: 'Undo',
+    action() {
+      if (S.saved.includes(key)) return;
+      S.saved.splice(Math.min(at, S.saved.length), 0, key);
+      local.set(KEY_SAVED, S.saved);
+      toast(`Back in Saved: ${key}`);
+      refresh();
+    }
+  });
+  refresh();
+}
+
+function toggleSave(seg) {
+  if (isSaved(seg)) removeSaved(episodeKey(seg)); else saveEpisode(seg);
 }
 
 /* ---------- DOM helpers ---------- */
@@ -445,7 +484,7 @@ function highlight(text, q) {
 // A kind tag opens the filter page with that kind, so every pill on the site can be tapped.
 // plain = true inside another link, where a link cannot go.
 function tag(kind, plain) {
-  const cls = 'tag ' + (kind === 'Practical tip' ? 'tag-tip' : 'tag-bg');
+  const cls = 'tag ' + (kind === 'Practical tip' ? 'tag-tip' : kind === 'Background' ? 'tag-bg' : 'tag-other');
   if (plain) return h('span', { class: cls }, kind);
   return h('a', { class: cls, href: link.search({ kind: kindValue(kind) }), 'aria-label': `${kind}: see every one` }, kind);
 }
@@ -560,15 +599,19 @@ function notFound(root, title, text) {
 
 /* ---------- toast ---------- */
 let toastTimer = 0;
-function toast(text, href, linkText) {
+// act: { href, label } for a link, or { action, label } for a button such as Undo.
+function toast(text, act) {
   let zone = $('toast-zone');
   if (!zone) {
     zone = h('div', { class: 'toast-zone', id: 'toast-zone', role: 'status', 'aria-live': 'polite' });
     document.body.append(zone);
   }
-  zone.replaceChildren(h('div', { class: 'toast' }, icon('check'), h('span', null, text), href ? h('a', { href }, linkText) : null));
+  let extra = null;
+  if (act && act.href) extra = h('a', { href: act.href }, act.label);
+  else if (act && act.action) extra = h('button', { class: 'toast-btn', type: 'button', onclick: () => { zone.replaceChildren(); act.action(); } }, act.label);
+  zone.replaceChildren(h('div', { class: 'toast' }, icon('check'), h('span', null, text), extra));
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => zone.replaceChildren(), 4500);
+  toastTimer = setTimeout(() => zone.replaceChildren(), act && act.action ? 7000 : 4500);
 }
 
 /* ---------- player bar, on every page ---------- */
@@ -594,7 +637,7 @@ function buildPlayer() {
   $('p-jump').addEventListener('click', skipToNext);
   $('p-save').addEventListener('click', () => {
     const seg = S.player.id && byId(S.player.id);
-    if (seg) saveEpisode(seg);
+    if (seg) toggleSave(seg);
   });
   const setHeight = () => document.documentElement.style.setProperty('--player-h', el.offsetHeight + 'px');
   if ('ResizeObserver' in window) new ResizeObserver(setHeight).observe(el);
@@ -632,7 +675,9 @@ function renderPlayer() {
   const saved = !!seg && isSaved(seg);
   save.classList.toggle('is-saved', saved);
   save.querySelector('.lbl').textContent = saved ? 'Saved' : 'Save full episode';
-  save.disabled = !seg || saved;
+  save.disabled = !seg;
+  save.setAttribute('aria-pressed', String(saved));
+  save.title = saved ? 'Tap again to remove it from Saved' : '';
   renderProgress();
 }
 
@@ -683,9 +728,10 @@ function syncSegments() {
     if (!seg) return;
     const saved = isSaved(seg);
     b.classList.toggle('is-saved', saved);
-    b.disabled = saved;
     b.querySelector('.lbl').textContent = saved ? 'Saved' : 'Save full episode';
+    b.setAttribute('aria-pressed', String(saved));
     b.setAttribute('aria-label', `${saved ? 'Saved' : 'Save full episode'}: ${episodeKey(seg)}`);
+    b.title = saved ? 'Tap again to remove it from Saved' : '';
   });
   document.querySelectorAll('[data-status]').forEach(el => {
     const cur = p.id === el.dataset.status;
@@ -869,7 +915,7 @@ const searchPage = {
         options: [{ value: '', label: 'All lists' }, ...S.topics.map(t => ({ value: slugify(t), label: t }))],
         test: (s, v) => !v || slugify(s.topic) === v },
       { name: 'kind', legend: 'Kind',
-        options: [{ value: '', label: 'All kinds' }, { value: 'tip', label: 'Practical tip' }, { value: 'background', label: 'Background' }],
+        options: [{ value: '', label: 'All kinds' }, ...S.kinds.map(k => ({ value: kindValue(k), label: k }))],
         test: (s, v) => !v || kindValue(s.kind) === v },
       { name: 'length', legend: 'Length',
         options: [{ value: '', label: 'Any length' }, { value: 'short', label: 'Under 6 min' }, { value: 'long', label: '6 to 8 min' }],
@@ -973,17 +1019,23 @@ const savedPage = {
           h('p', { class: 'saved-ep' }, episode),
           seg ? h('p', { class: 'saved-from' }, 'From the segment ', h('a', { href: link.segment(seg.id) }, seg.angle), ` in ${seg.topic}`)
               : h('p', { class: 'saved-from' }, 'The segment it came from is no longer listed.')),
-        seg ? h('a', { class: 'link-arrow', href: link.topic(seg.topic, seg.id) }, 'Back to its list', icon('arrowRight')) : null);
+        h('div', { class: 'saved-actions' },
+          seg ? h('a', { class: 'link-arrow', href: link.topic(seg.topic, seg.id) }, 'Back to its list', icon('arrowRight')) : null,
+          h('button', { class: 'btn btn-sm', type: 'button', 'data-unsave': key, 'aria-label': `Remove from Saved: ${key}` }, 'Remove')));
     }));
   },
   update() { this.render(); }
 };
 
 /* ---------- Curate page (S11) ---------- */
+const NEW = '__new__';
+const FIELDS = ['topic', 'new_topic', 'angle', 'kind', 'new_kind', 'covers', 'show', 'episode', 'speaker', 'picked_because', 'start', 'end'];
+
 function addSegment(form) {
-  const f = Object.fromEntries(['topic', 'angle', 'kind', 'covers', 'show', 'episode', 'speaker', 'picked_because', 'start', 'end']
-    .map(k => [k, form.elements[k].value.trim()]));
-  if (Object.values(f).some(v => v === '')) return { error: 'Fill in every field' };
+  const f = Object.fromEntries(FIELDS.map(k => [k, form.elements[k].value.trim()]));
+  const newTopic = f.topic === NEW, newKind = f.kind === NEW;
+  const required = FIELDS.filter(k => (k !== 'new_topic' || newTopic) && (k !== 'new_kind' || newKind));
+  if (required.some(k => f[k] === '')) return { error: 'Fill in every field' };
   const start = parseTime(f.start), end = parseTime(f.end);
   if (start === null || end === null) return { error: 'Write times as h:mm:ss, such as 0:10:00' };
   if (end <= start) return { error: 'End must be after start' };
@@ -992,28 +1044,66 @@ function addSegment(form) {
   if (wordCount(f.covers) < MIN_COVERS_WORDS && chineseCount(f.covers) < MIN_COVERS_CHINESE) {
     return { error: 'Say what this segment covers in at least 5 words (or 10 Chinese characters)' };
   }
-  if (!S.topics.includes(f.topic)) return { error: 'Fill in every field' };
+  const typedTopic = cleanName(f.new_topic), typedKind = cleanName(f.new_kind);
+  if (newTopic && !validName(typedTopic, NAME_LIMITS.topic)) return { error: `Name the new topic list in 2 to ${NAME_LIMITS.topic} characters, with at least one letter` };
+  if (newKind && !validName(typedKind, NAME_LIMITS.kind)) return { error: `Name the new kind in 2 to ${NAME_LIMITS.kind} characters, with at least one letter` };
+  if (!newTopic && !S.topics.includes(f.topic)) return { error: 'Fill in every field' };
+  if (!newKind && !S.kinds.includes(f.kind)) return { error: 'Fill in every field' };
 
   loadStored();   // another tab may have added one
+  const notes = [];
+  let topic = f.topic, kind = f.kind;
+  if (newTopic) {
+    const same = findName(S.topics, typedTopic);
+    topic = same || typedTopic;
+    notes.push(same ? `“${typedTopic}” matches the list ${same}, so the segment joined it.` : `Started a new topic list: ${topic}.`);
+  }
+  if (newKind) {
+    const same = findName(S.kinds, typedKind);
+    kind = same || typedKind;
+    notes.push(same ? `“${typedKind}” matches the kind ${same}, so it uses that kind.` : `Added a new kind: ${kind}.`);
+  }
+  if (!S.topics.includes(topic)) S.topics.push(topic);
+  if (!S.kinds.includes(kind)) S.kinds.push(kind);
   const nextNum = Math.max(0, ...S.segments.map(s => Number(s.id.slice(1)) || 0)) + 1;
   const seg = {
     id: 'G' + String(nextNum).padStart(2, '0'),
-    topic: f.topic, angle: f.angle, kind: f.kind, covers: f.covers,
+    topic, angle: f.angle, kind, covers: f.covers,
     show: f.show, episode: f.episode, speaker: f.speaker, picked: f.picked_because,
     start: start, len: end - start
   };
   S.added.push(seg);
   S.segments.push(seg);
   local.set(KEY_ADDED, S.added);
-  return { ok: `Added to ${seg.topic} · ${listMeta(seg.topic)}`, seg };
+  return { ok: `Added to ${seg.topic} · ${listMeta(seg.topic)}`, notes, seg };
 }
 
 const curatePage = {
+  fillChoices(topic) {
+    $('f-topic').replaceChildren(
+      h('option', { value: '' }, 'Choose a topic list'),
+      ...S.topics.map(t => h('option', { value: t }, t)),
+      h('option', { value: NEW }, '+ Start a new topic list'));
+    $('f-kind').replaceChildren(
+      h('option', { value: '' }, 'Choose a kind'),
+      ...S.kinds.map(k => h('option', { value: k }, k)),
+      h('option', { value: NEW }, '+ Add a new kind'));
+    if (topic) $('f-topic').value = topic;
+    this.showNewFields();
+  },
+  // "+ Start a new topic list" or "+ Add a new kind" opens a box to type the name.
+  showNewFields(focusWhich) {
+    for (const [select, box, input] of [['f-topic', 'new-topic-field', 'f-new-topic'], ['f-kind', 'new-kind-field', 'f-new-kind']]) {
+      const open = $(select).value === NEW;
+      $(box).hidden = !open;
+      if (!open) $(input).value = '';
+      if (open && focusWhich === select) $(input).focus();
+    }
+  },
   init() {
-    const select = $('f-topic');
-    select.replaceChildren(h('option', { value: '' }, 'Choose a topic list'), ...S.topics.map(t => h('option', { value: t }, t)));
-    const pre = topicBySlug(params.get('topic') || '');
-    if (pre) select.value = pre;
+    this.fillChoices(topicBySlug(params.get('topic') || ''));
+    $('f-topic').addEventListener('change', () => this.showNewFields('f-topic'));
+    $('f-kind').addEventListener('change', () => this.showNewFields('f-kind'));
     const form = $('curate-form');
     form.addEventListener('submit', e => {
       e.preventDefault();
@@ -1027,13 +1117,16 @@ const curatePage = {
         return;
       }
       form.reset();
+      this.fillChoices();
       msg.className = 'form-msg ok';
       msg.textContent = result.ok;
       next.replaceChildren(
+        ...result.notes.map(n => h('p', { class: 'form-note' }, n)),
         h('a', { class: 'link-arrow', href: link.topic(result.seg.topic, result.seg.id) }, `See it in ${result.seg.topic}`, icon('arrowRight')),
         h('a', { class: 'link-arrow', href: link.segment(result.seg.id) }, 'Open its segment page', icon('arrowRight')));
       next.hidden = false;
       this.readout();
+      renderFooterTopics();
       refresh();
     });
     ['f-start', 'f-end'].forEach(id => $(id).addEventListener('input', () => this.readout()));
@@ -1063,6 +1156,13 @@ const curatePage = {
 const PAGES = { home, topic: topicPage, segment: segmentPage, search: searchPage, saved: savedPage, curate: curatePage };
 
 /* ---------- start ---------- */
+// The footer lists every topic list, including any a curator started.
+function renderFooterTopics() {
+  document.querySelectorAll('[data-footer-topics]').forEach(ul => {
+    ul.replaceChildren(...S.topics.map(t => h('li', null, h('a', { href: link.topic(t) }, t))));
+  });
+}
+
 function renderPage() {
   const page = PAGES[S.page];
   if (!page) return;
@@ -1075,6 +1175,7 @@ function start() {
   loadStored();
   restorePlayer(false);
   buildPlayer();
+  renderFooterTopics();
   renderPage();
   tick();          // a segment that ended while the next page was opening moves on now
   refresh();
@@ -1102,7 +1203,9 @@ function start() {
     const playBtn = e.target.closest('[data-play]');
     if (playBtn) { playSegment(playBtn.dataset.play); return; }
     const saveBtn = e.target.closest('[data-save]');
-    if (saveBtn) { const seg = byId(saveBtn.dataset.save); if (seg && !isSaved(seg)) saveEpisode(seg); return; }
+    if (saveBtn) { const seg = byId(saveBtn.dataset.save); if (seg) toggleSave(seg); return; }
+    const unsave = e.target.closest('[data-unsave]');
+    if (unsave) { removeSaved(unsave.dataset.unsave); return; }
     if (e.target.closest('[data-clear-search]') && S.page === 'search') { searchPage.clear(); return; }
     if (e.target.closest('[data-reset]')) {
       if (!window.confirm('Reset the prototype? This clears where you stopped, your saved episodes and the segments you added, in this browser only.')) return;
@@ -1120,6 +1223,7 @@ function start() {
     if (!e.persisted) return;
     loadStored();
     restorePlayer(true);
+    renderFooterTopics();
     if (S.page === 'search') searchPage.update();
     else if (S.page !== 'curate') renderPage();
     tick();
