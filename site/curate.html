@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Add a segment · Segue</title>
+<meta name="description" content="Fan curators add a segment to a Segue topic list, with its start, its end and a line on what it covers.">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#100f0d" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="curate">
+<a class="skip-link" href="#main">Skip to content</a>
+<p class="proto-note">Prototype: no audio, made-up shows. Where you stopped, saved episodes and added segments are kept in this browser only.</p>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="Segue, home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect class="bm-bg" width="32" height="32" rx="9"/><path class="bm-fg" d="M11.4 21.2c5.2 0 3.9-10.4 9.2-10.4" stroke-width="2.3" stroke-linecap="round"/><circle class="bm-dot" cx="9" cy="21.2" r="2.5"/><circle class="bm-dot" cx="23" cy="10.8" r="2.5"/></svg>
+      <span class="brand-word">Segue</span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="search.html">Search</a>
+      <a href="saved.html">Saved <span class="nav-count" data-saved-count></span></a>
+      <a href="curate.html" aria-current="page">Curate</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="page-head" aria-labelledby="curate-title">
+    <div class="wrap">
+      <p class="kicker">For fan curators</p>
+      <h1 class="h1" id="curate-title">Add a segment</h1>
+      <p class="lead">Mark a moment worth hearing on its own. Listeners read your line before they press play, so say plainly what the segment covers.</p>
+    </div>
+  </section>
+
+  <div class="wrap curate-layout">
+    <div class="curate-intro">
+      <h2 class="sub-h">The rules</h2>
+      <ul class="rules">
+        <li>
+          <span class="icon-chip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div><strong>0:30 to 8:00 long</strong><span>Exactly 8:00 is fine. Write times as h:mm:ss, such as 0:10:00.</span></div>
+        </li>
+        <li>
+          <span class="icon-chip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7h14M5 12h14M5 17h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+          <div><strong>Say what it covers</strong><span>At least 5 words, or 10 Chinese characters. Only a word with a letter in it counts.</span></div>
+        </li>
+        <li>
+          <span class="icon-chip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 7h10M9 12h10M9 17h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="5" cy="7" r="1.2" fill="currentColor"/><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="5" cy="17" r="1.2" fill="currentColor"/></svg></span>
+          <div><strong>Pick an existing list</strong><span>Topics are chosen from the lists, never typed, so one topic never splits in two.</span></div>
+        </li>
+        <li>
+          <span class="icon-chip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+          <div><strong>Name the speaker and your reason</strong><span>Both show on the card, so listeners can judge a segment before they play it.</span></div>
+        </li>
+      </ul>
+      <p class="rule-line">Segments must be 0:30 to 8:00 long and say what they cover in at least 5 words (or 10 Chinese characters).</p>
+    </div>
+
+    <form class="form-card" id="curate-form" novalidate>
+      <fieldset>
+        <legend>Where it goes</legend>
+        <div class="field">
+          <label for="f-topic">Topic list</label>
+          <div class="select-wrap"><select id="f-topic" name="topic"></select></div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="f-angle">Angle</label>
+            <input id="f-angle" name="angle" type="text" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="f-kind">Kind</label>
+            <div class="select-wrap">
+              <select id="f-kind" name="kind">
+                <option value="">Choose a kind</option>
+                <option value="Practical tip">Practical tip</option>
+                <option value="Background">Background</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>What listeners read first</legend>
+        <div class="field">
+          <label for="f-covers">What this segment covers</label>
+          <textarea id="f-covers" name="covers" rows="2" aria-describedby="covers-hint"></textarea>
+          <span class="hint" id="covers-hint">At least 5 words, or 10 Chinese characters.</span>
+        </div>
+        <div class="field">
+          <label for="f-speaker">Who is speaking</label>
+          <input id="f-speaker" name="speaker" type="text" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-picked">Why this segment was picked</label>
+          <textarea id="f-picked" name="picked_because" rows="2"></textarea>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Where it comes from</legend>
+        <div class="field-row">
+          <div class="field">
+            <label for="f-show">Show</label>
+            <input id="f-show" name="show" type="text" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="f-episode">Episode</label>
+            <input id="f-episode" name="episode" type="text" autocomplete="off">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="f-start">Start (h:mm:ss)</label>
+            <input id="f-start" name="start" type="text" autocomplete="off" placeholder="h:mm:ss">
+          </div>
+          <div class="field">
+            <label for="f-end">End (h:mm:ss)</label>
+            <input id="f-end" name="end" type="text" autocomplete="off" placeholder="h:mm:ss">
+          </div>
+        </div>
+        <p class="length-readout" id="length-readout"><span class="len-bar" aria-hidden="true"><i></i></span><span class="len-text"></span></p>
+      </fieldset>
+
+      <div class="form-actions">
+        <button class="btn btn-primary btn-lg" type="submit">Add</button>
+      </div>
+      <p class="form-msg" id="curate-msg" role="status" aria-live="polite"></p>
+      <div class="form-next" id="curate-next" hidden></div>
+    </form>
+  </div>
+  <noscript><p class="noscript">Segue needs JavaScript to add a segment.</p></noscript>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="index.html" aria-label="Segue, home">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect class="bm-bg" width="32" height="32" rx="9"/><path class="bm-fg" d="M11.4 21.2c5.2 0 3.9-10.4 9.2-10.4" stroke-width="2.3" stroke-linecap="round"/><circle class="bm-dot" cx="9" cy="21.2" r="2.5"/><circle class="bm-dot" cx="23" cy="10.8" r="2.5"/></svg>
+        <span class="brand-word">Segue</span>
+      </a>
+      <p>One topic, every angle. Short podcast segments, lined up by topic.</p>
+    </div>
+    <nav aria-label="Site">
+      <p class="footer-h">Explore</p>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="search.html">Search and filter</a></li>
+        <li><a href="saved.html">Saved episodes</a></li>
+        <li><a href="curate.html">Add a segment</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Topic lists">
+      <p class="footer-h">Topic lists</p>
+      <ul>
+        <li><a href="topic.html?t=sleep-science">Sleep science</a></li>
+        <li><a href="topic.html?t=ancient-rome">Ancient Rome</a></li>
+      </ul>
+    </nav>
+    <div>
+      <p class="footer-h">Prototype</p>
+      <p class="footer-note">No audio: the player only counts time. All shows, episodes and people are made up.</p>
+      <button class="btn btn-sm" type="button" data-reset>Reset prototype</button>
+    </div>
+  </div>
+  <div class="wrap"><p class="footer-base">Segue · a course prototype for Content Product Planning, 2026</p></div>
+</footer>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

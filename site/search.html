@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Search and filter · Segue</title>
+<meta name="description" content="Search Segue's topic lists by a word, then filter segments by topic list, kind and length.">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#100f0d" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="search">
+<a class="skip-link" href="#main">Skip to content</a>
+<p class="proto-note">Prototype: no audio, made-up shows. Where you stopped, saved episodes and added segments are kept in this browser only.</p>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="Segue, home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect class="bm-bg" width="32" height="32" rx="9"/><path class="bm-fg" d="M11.4 21.2c5.2 0 3.9-10.4 9.2-10.4" stroke-width="2.3" stroke-linecap="round"/><circle class="bm-dot" cx="9" cy="21.2" r="2.5"/><circle class="bm-dot" cx="23" cy="10.8" r="2.5"/></svg>
+      <span class="brand-word">Segue</span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="search.html" aria-current="page">Search</a>
+      <a href="saved.html">Saved <span class="nav-count" data-saved-count></span></a>
+      <a href="curate.html">Curate</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="page-head" aria-labelledby="search-title">
+    <div class="wrap">
+      <p class="kicker">Search and filter</p>
+      <h1 class="h1" id="search-title">Find an angle</h1>
+      <p class="lead">Search topic names, angles and what each segment covers. Then narrow the results by topic list, kind and length.</p>
+      <form class="search-box" id="search-form" role="search">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <label class="sr-only" for="q">Search topic lists</label>
+        <input id="q" name="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Search topics, angles or what a segment covers">
+      </form>
+    </div>
+  </section>
+
+  <div class="wrap search-layout">
+    <form class="filters" id="filters" aria-label="Filters"></form>
+    <div class="search-results">
+      <p class="results-summary" id="results-summary" role="status" aria-live="polite"></p>
+      <div id="results"></div>
+    </div>
+  </div>
+  <noscript><p class="noscript">Segue needs JavaScript to search its topic lists.</p></noscript>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="index.html" aria-label="Segue, home">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect class="bm-bg" width="32" height="32" rx="9"/><path class="bm-fg" d="M11.4 21.2c5.2 0 3.9-10.4 9.2-10.4" stroke-width="2.3" stroke-linecap="round"/><circle class="bm-dot" cx="9" cy="21.2" r="2.5"/><circle class="bm-dot" cx="23" cy="10.8" r="2.5"/></svg>
+        <span class="brand-word">Segue</span>
+      </a>
+      <p>One topic, every angle. Short podcast segments, lined up by topic.</p>
+    </div>
+    <nav aria-label="Site">
+      <p class="footer-h">Explore</p>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="search.html">Search and filter</a></li>
+        <li><a href="saved.html">Saved episodes</a></li>
+        <li><a href="curate.html">Add a segment</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Topic lists">
+      <p class="footer-h">Topic lists</p>
+      <ul>
+        <li><a href="topic.html?t=sleep-science">Sleep science</a></li>
+        <li><a href="topic.html?t=ancient-rome">Ancient Rome</a></li>
+      </ul>
+    </nav>
+    <div>
+      <p class="footer-h">Prototype</p>
+      <p class="footer-note">No audio: the player only counts time. All shows, episodes and people are made up.</p>
+      <button class="btn btn-sm" type="button" data-reset>Reset prototype</button>
+    </div>
+  </div>
+  <div class="wrap"><p class="footer-base">Segue · a course prototype for Content Product Planning, 2026</p></div>
+</footer>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

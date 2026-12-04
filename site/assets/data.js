@@ -1,0 +1,14 @@
+/* Sample data: section 5 of BUILD_BRIEF.txt, unchanged.
+   G07 (9:30) and G08 (no covers line) stay in the data on purpose: the site drops them when it loads. */
+window.SEGUE_CSV = `segment_id,topic,angle,kind,covers,show,episode,start,end,speaker,picked_because
+G01,Sleep science,Biology,Background,What the brain does in each 90-minute sleep cycle,Night Owl Lab,Ep. 87 · Inside a sleep lab,0:12:40,0:19:00,"Dr. Mara Quill, sleep researcher","The clearest walk through one night in a sleep lab, stage by stage, with no jargon"
+G02,Sleep science,Medicine,Practical tip,"When insomnia needs a doctor, and what melatonin does and does not do",Ward Round Radio,Ep. 31 · Questions patients ask at night,0:25:10,0:32:55,"Dr. Tomas Reyes, sleep physician","A doctor answers the melatonin question listeners ask most, and says when to see one"
+G03,Sleep science,History,Background,How people slept in two shifts before electric light,Old Times Talk,Ep. 112 · Life before the light bulb,0:41:00,0:46:10,"Ivy Hale, historian of daily life","Old diaries show a first and a second sleep, which makes waking at 3 a.m. feel less strange"
+G04,Sleep science,Young people's late nights,Background,Why students stay up after midnight even when they are tired,Two Tired Roommates,Ep. 9 · Revenge bedtime,0:03:30,0:09:30,"Jun and Ollie, two students who share a dorm room","Two students say out loud why they keep scrolling past midnight, even when tired"
+G05,Sleep science,Psychology,Practical tip,"How stress keeps the mind awake, and one breathing method to try tonight",Mind Matters Weekly,Ep. 54 · The worried brain,0:18:20,0:25:50,"Dr. Asha Venn, clinical psychologist",Ends with a two-minute breathing exercise you can try in bed tonight
+G06,Sleep science,Exercise,Practical tip,Which kind of exercise helps sleep and how late is too late,Move Daily,Ep. 76 · Training for rest,0:30:05,0:35:20,"Leo Brandt, running coach",Gives one clear rule for how late an evening workout can be
+G07,Sleep science,Nutrition,Practical tip,Whether warm milk really helps you sleep,Kitchen Science,Ep. 20 · Food myths,0:05:00,0:14:30,"Nora Field, food scientist",Tests the warm-milk story against what is actually in the milk
+G08,Sleep science,Medicine,Background,,Ward Round Radio,Ep. 33 · Night tests,0:10:00,0:16:00,"Dr. Tomas Reyes, sleep physician",
+G09,Ancient Rome,Daily life,Background,What a Roman ate for breakfast,Old Times Talk,Ep. 98 · A day in Rome,0:07:15,0:13:00,"Ivy Hale, historian of daily life",Rebuilds a Roman breakfast from what people actually ate
+G10,Ancient Rome,Politics,Background,How a Roman election was won,Forum Nights,Ep. 14 · Votes and bribes,0:22:00,0:30:00,"Prof. Daniel Oriel, historian of ancient politics",Shows how buying votes worked and why nobody tried to hide it
+G11,Ancient Rome,Engineering,Background,Why Roman concrete still stands,Built to Last,Ep. 41 · Stone and sea,0:15:30,0:19:45,"Rhea Costa, materials engineer",`;
